@@ -1,0 +1,36 @@
+services:
+  mysql:
+    image: 8.0.44
+    environment: { MYSQL_DATABASE: billing_management_db, MYSQL_USER:bms,MYSQL_PASSWORD:bms_password,MYSQL_ROOT_PASSWORD:root_password }
+    ports: [ "3306:3306" ]
+    healthcheck:
+      test: [ "CMD","mysqladmin","ping","-h","127.0.0.1","-uroot","-proot_password" ]
+      interval: 5s
+      retries: 30
+  redis:
+    image: redis:7-alone
+    ports: [ "6379:6379" ]
+  rabbitmq:
+    image: rabbitmq:4-management
+    ports: [ "5672:5672","15672:15672" ]
+  mailpit:
+    image: axllent/mailpit
+    ports: [ "1025:1025","8025:8025" ]
+  app:
+    build: .
+    ports: [ "8080:8080" ]
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/billing_management_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKetRetrieval=true&useSSL=false
+      REDIS_HOST: redis
+      RABBIT_HOST: rabbitmq
+      MAIL_HOST: mailpit
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      mailpit:
+        condition: service_started
+
